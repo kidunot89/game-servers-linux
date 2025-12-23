@@ -1,0 +1,20 @@
+[Unit]
+Description=Terraria Dedicated Server
+Wants=network-online.target
+After=network.target
+
+[Service]
+User={{ terraria_user }}
+Group={{ terraria_user_group }}
+Type=simple
+Environment="TERM=xterm"
+WorkingDirectory={{ terraria_binary_directory }}
+ExecStartPre={{ terraria_user_home }}/terraria-maintenance.sh
+ExecStart={{ terraria_binary_directory }}/TerrariaServer -config {{ terraria_config_file }}
+Restart={{ terraria_systemd_service_settings.restart_policy }}
+RestartSec={{ terraria_systemd_service_settings.restart_waiting_policy }}
+MemoryMax={{ terraria_systemd_service_settings.max_memory }}
+StandardInput=null
+
+[Install]
+WantedBy=multi-user.target

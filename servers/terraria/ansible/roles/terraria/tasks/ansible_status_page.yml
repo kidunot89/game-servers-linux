@@ -1,0 +1,82 @@
+---
+# Status page tasks for Terraria
+
+- name: status-page > install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: status-page > ensure nginx is running
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: status-page > create status page directory
+  ansible.builtin.file:
+    path: /var/www/html
+    state: directory
+    mode: '0755'
+
+- name: status-page > check if base status page exists
+  ansible.builtin.stat:
+    path: /var/www/html/index.html
+  register: __status_page_exists
+
+- name: status-page > create base status page if not exists
+  ansible.builtin.template:
+    src: templates/status_page_base.j2
+    dest: /var/www/html/index.html
+    mode: '0644'
+  when: not __status_page_exists.stat.exists
+
+- name: status-page > get terraria service status
+  ansible.builtin.systemd_service:
+    name: terraria
+  register: __terraria_service_status
+  ignore_errors: true
+
+- name: status-page > set terraria status facts
+  ansible.builtin.set_fact:
+    terraria_is_running: "{{ __terraria_service_status.status.ActiveState | default('inactive') == 'active' }}"
+
+- name: status-page > update terraria section in status page
+  ansible.builtin.blockinfile:
+    path: /var/www/html/index.html
+    marker: "<!-- {mark} TERRARIA SECTION -->"
+    insertbefore: "</main>"
+    block: |
+      <div class="server-card">
+        <div class="server-header">
+          <div class="server-title">
+            <span class="server-icon">⛏️</span>
+            <h2>Terraria</h2>
+          </div>
+          <span class="status-badge {{ 'status-online' if terraria_is_running else 'status-offline' }}">
+            {{ 'Online' if terraria_is_running else 'Offline' }}
+          </span>
+        </div>
+        <div class="server-info">
+          <p><strong>World:</strong> {{ terraria_server_config.worldname }}</p>
+          <p><strong>Port:</strong> {{ terraria_server_config.port }}/TCP</p>
+          <p><strong>Max Players:</strong> {{ terraria_server_config.maxplayers }}</p>
+          <p><strong>Difficulty:</strong> {{ ['Classic', 'Expert', 'Master', 'Journey'][terraria_server_config.difficulty | int] }}</p>
+        </div>
+        <details class="connection-details">
+          <summary>Connection Instructions</summary>
+          <div class="instructions">
+            <ol>
+              <li>Launch Terraria</li>
+              <li>Click <strong>Multiplayer</strong></li>
+              <li>Click <strong>Join via IP</strong></li>
+              <li>Select or create a character</li>
+              <li>Enter IP: <code>{{ ansible_host }}</code></li>
+              <li>Enter Port: <code>{{ terraria_server_config.port }}</code></li>
+              {% if terraria_server_config.password %}
+              <li>Enter password when prompted</li>
+              {% endif %}
+              <li>Click <strong>Accept</strong></li>
+            </ol>
+          </div>
+        </details>
+      </div>

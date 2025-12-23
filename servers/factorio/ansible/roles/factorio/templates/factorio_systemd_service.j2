@@ -1,0 +1,18 @@
+[Unit]
+Description=Factorio Dedicated Server
+Wants=network-online.target
+After=network.target
+
+[Service]
+User={{ factorio_user }}
+Group={{ factorio_user_group }}
+Type=simple
+WorkingDirectory={{ factorio_install_directory }}
+ExecStartPre={{ factorio_user_home }}/factorio-maintenance.sh
+ExecStart={{ factorio_install_directory }}/bin/x64/factorio --start-server-load-latest --server-settings {{ factorio_config_directory }}/server-settings.json --server-adminlist {{ factorio_config_directory }}/server-adminlist.json --port {{ ufw_factorio_server.port }}
+Restart={{ factorio_systemd_service_settings.restart_policy }}
+RestartSec={{ factorio_systemd_service_settings.restart_waiting_policy }}
+MemoryMax={{ factorio_systemd_service_settings.max_memory }}
+
+[Install]
+WantedBy=multi-user.target

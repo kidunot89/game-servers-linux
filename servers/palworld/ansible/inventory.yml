@@ -1,0 +1,9 @@
+# plugin: cloud.terraform.terraform_provider
+# project_path: ../terraform/
+
+# Host connection details are loaded from ../../host.yml via deploy script
+all:
+  children:
+    webservers:
+      hosts:
+        game-server:

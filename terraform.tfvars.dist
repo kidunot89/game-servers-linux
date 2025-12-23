@@ -1,0 +1,16 @@
+# DigitalOcean API Token
+# Generate at: https://cloud.digitalocean.com/account/api/tokens
+do_token = "your_digitalocean_api_token"
+
+# SSH key name as registered in DigitalOcean
+# Add at: https://cloud.digitalocean.com/account/security
+ssh_key_name = "your-ssh-key-name"
+
+# Common settings for all game servers
+droplet_region = "nyc3"
+droplet_image  = "ubuntu-24-04-x64"
+
+# Ansible connection settings
+ansible_user    = "root"
+ansible_ssh_key = "~/.ssh/id_rsa"
+ansible_python  = "/usr/bin/python3"

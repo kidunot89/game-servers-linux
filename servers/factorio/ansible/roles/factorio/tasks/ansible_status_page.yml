@@ -1,0 +1,78 @@
+---
+# Status page tasks for Factorio (multi-instance support)
+
+- name: status-page > install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: status-page > ensure nginx is running
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: status-page > create status page directory
+  ansible.builtin.file:
+    path: /var/www/html
+    state: directory
+    mode: '0755'
+
+- name: status-page > check if base status page exists
+  ansible.builtin.stat:
+    path: /var/www/html/index.html
+  register: __status_page_exists
+
+- name: status-page > create base status page if not exists
+  ansible.builtin.template:
+    src: templates/status_page_base.j2
+    dest: /var/www/html/index.html
+    mode: '0644'
+  when: not __status_page_exists.stat.exists
+
+- name: status-page > get factorio service status for each instance
+  ansible.builtin.systemd_service:
+    name: 'factorio-{{ item.name }}'
+  register: __factorio_service_statuses
+  loop: '{{ factorio_instances }}'
+  ignore_errors: true
+
+- name: status-page > update factorio section in status page for each instance
+  ansible.builtin.blockinfile:
+    path: /var/www/html/index.html
+    marker: "<!-- {mark} FACTORIO-{{ item.item.name | upper }} SECTION -->"
+    insertbefore: "</main>"
+    block: |
+      <div class="server-card">
+        <div class="server-header">
+          <div class="server-title">
+            <span class="server-icon">🏭</span>
+            <h2>Factorio - {{ item.item.display_name }}</h2>
+          </div>
+          <span class="status-badge {{ 'status-online' if item.status.ActiveState | default('inactive') == 'active' else 'status-offline' }}">
+            {{ 'Online' if item.status.ActiveState | default('inactive') == 'active' else 'Offline' }}
+          </span>
+        </div>
+        <div class="server-info">
+          <p><strong>Mode:</strong> {{ 'PvP Teams' if 'pvp' in item.item.name else 'Co-op' }}</p>
+          <p><strong>Port:</strong> {{ item.item.port }}/UDP</p>
+          <p><strong>Max Players:</strong> {{ item.item.max_players }}</p>
+          <p><strong>Auto-pause:</strong> {{ 'Yes' if item.item.auto_pause else 'No' }}</p>
+        </div>
+        <details class="connection-details">
+          <summary>Connection Instructions</summary>
+          <div class="instructions">
+            <ol>
+              <li>Launch Factorio</li>
+              <li>Click <strong>Multiplayer</strong></li>
+              <li>Click <strong>Connect to address</strong></li>
+              <li>Enter: <code>{{ ansible_host }}:{{ item.item.port }}</code></li>
+              {% if item.item.game_password %}
+              <li>Enter password when prompted</li>
+              {% endif %}
+              <li>Click <strong>Connect</strong></li>
+            </ol>
+          </div>
+        </details>
+      </div>
+  loop: '{{ __factorio_service_statuses.results }}'

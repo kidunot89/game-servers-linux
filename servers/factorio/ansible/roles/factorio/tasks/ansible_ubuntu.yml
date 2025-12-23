@@ -1,0 +1,27 @@
+---
+# Ubuntu prerequisites tasks
+
+- name: ubuntu > introduce a delay (avoid lock issues on cloud VMs)
+  ansible.builtin.wait_for:
+    timeout: 20
+  when: ansible_system_vendor in ['DigitalOcean', 'Linode', 'Amazon EC2', 'Google', 'Microsoft Corporation']
+
+- name: ubuntu > add ubuntu repositories
+  ansible.builtin.apt_repository:
+    repo: 'deb {{ ubuntu_mirror }} {{ ansible_distribution_release }} {{ ubuntu_repositories }}'
+    state: present
+
+- name: ubuntu > update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: ubuntu > install required packages
+  ansible.builtin.apt:
+    name:
+      - xz-utils
+      - wget
+      - curl
+      - ufw
+      - sudo
+    state: present

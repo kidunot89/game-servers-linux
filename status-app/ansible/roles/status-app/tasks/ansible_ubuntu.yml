@@ -1,0 +1,18 @@
+---
+- name: ubuntu > introduce a delay (avoid lock issues on cloud VMs)
+  ansible.builtin.wait_for:
+    timeout: 20
+  when: ansible_system_vendor in ['DigitalOcean', 'Linode', 'Amazon EC2', 'Google', 'Microsoft Corporation']
+
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install required packages
+  ansible.builtin.apt:
+    name:
+      - curl
+      - gnupg
+      - ca-certificates
+    state: present

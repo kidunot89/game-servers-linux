@@ -1,0 +1,97 @@
+---
+# defaults file for roles/factorio
+
+# ubuntu apt repositories
+ubuntu_mirror: https://archive.ubuntu.com/ubuntu/
+ubuntu_repositories: universe multiverse
+
+# debian apt repositories
+debian_mirror: https://deb.debian.org/debian/
+debian_repositories: contrib non-free
+
+# firewall (ufw) settings
+ufw_factorio_server: { port: "{{ factorio_port | default(34197) }}", protocol: "udp", rule: allow }
+
+ufw_default_policies:
+  - { policy: "deny", direction: "incoming" }
+  - { policy: "allow", direction: "outgoing" }
+
+ufw_allowed_ports:
+  - { port: 22, protocol: "tcp", rule: allow }  # allow SSH
+
+# factorio user settings
+factorio_user: factorio
+factorio_user_group: factorio
+factorio_user_home: '/home/{{ factorio_user }}'
+factorio_user_password: password1234@
+
+# factorio server download settings
+# Auto-update: fetches latest version from Factorio API
+# Set factorio_auto_update to false and specify factorio_version to pin a specific version
+factorio_auto_update: true
+factorio_release_channel: "stable"  # stable or experimental
+factorio_version: ""  # Leave empty for auto-update, or set to pin a specific version (e.g., "2.0.32")
+
+# factorio installation directories
+factorio_install_directory: '/opt/factorio'
+factorio_saves_directory: '{{ factorio_install_directory }}/saves'
+factorio_config_directory: '{{ factorio_install_directory }}/config'
+factorio_data_directory: '{{ factorio_install_directory }}/data'
+
+# factorio backup settings
+factorio_backup_directory: '{{ factorio_user_home }}/factorio_backups/'
+factorio_backup_retention_days: 7
+
+# Reset to seed saves (WARNING: destructive operation)
+# When true, this will:
+#   1. Stop all Factorio services
+#   2. Delete ALL backups in the backup directory
+#   3. Overwrite current saves with the original seed saves from files/saves/
+#   4. Restart services
+# Set back to false after running to prevent accidental resets
+factorio_reset_to_seed: false
+
+# factorio.service settings
+factorio_systemd_service_settings:
+  restart_policy: always
+  restart_waiting_policy: 30s
+  max_memory: 4G
+
+# factorio server configuration (server-settings.json)
+# These can be overridden in inventory.yml per-host
+factorio_server_config:
+  name: '{{ factorio_server_name | default("Factorio Server") }}'
+  description: '{{ factorio_server_description | default("A dedicated Factorio server") }}'
+  tags: []
+  max_players: '{{ factorio_max_players | default(16) }}'
+  visibility:
+    public: '{{ factorio_visibility_public | default(false) }}'
+    lan: '{{ factorio_visibility_lan | default(true) }}'
+  username: ""
+  password: ""
+  token: ""
+  game_password: '{{ factorio_game_password | default("") }}'
+  require_user_verification: true
+  max_upload_in_kilobytes_per_second: 0
+  max_upload_slots: 5
+  minimum_latency_in_ticks: 0
+  max_heartbeats_per_second: 60
+  ignore_player_limit_for_returning_players: false
+  allow_commands: "admins-only"
+  autosave_interval: '{{ factorio_autosave_interval | default(10) }}'
+  autosave_slots: '{{ factorio_autosave_slots | default(5) }}'
+  afk_autokick_interval: 0
+  auto_pause: '{{ factorio_auto_pause | default(true) }}'
+  only_admins_can_pause_the_game: true
+  autosave_only_on_server: true
+  non_blocking_saving: false
+  minimum_segment_size: 25
+  minimum_segment_size_peer_count: 20
+  maximum_segment_size: 100
+  maximum_segment_size_peer_count: 10
+
+# factorio admin list
+factorio_admin_list: '{{ factorio_admins | default([]) }}'
+
+# factorio save name
+factorio_save_name: '{{ factorio_worldname | default("world") }}'

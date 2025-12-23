@@ -1,0 +1,17 @@
+[Unit]
+Description=Game Server Status Page
+After=network.target
+
+[Service]
+Type=simple
+User={{ status_app_user }}
+Group={{ status_app_group }}
+WorkingDirectory={{ status_app_dir }}
+ExecStart=/usr/bin/node dist/server.js
+Restart=on-failure
+RestartSec=10
+Environment=NODE_ENV=production
+Environment=PORT={{ status_app_port }}
+
+[Install]
+WantedBy=multi-user.target

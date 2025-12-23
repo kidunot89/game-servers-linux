@@ -1,0 +1,30 @@
+---
+# ubuntu-prerequisites tasks
+- name: ubuntu-prerequisites > introduce a delay (avoid lock issues on cloud VMs)
+  ansible.builtin.wait_for:
+    timeout: 20
+  when: ansible_system_vendor in ['DigitalOcean', 'Linode', 'Amazon EC2', 'Google', 'Microsoft Corporation']
+
+- name: ubuntu-prerequisites > update apt cache
+  ansible.builtin.apt:
+   update_cache: true
+
+- name: ubuntu-prerequisites > upgrade apt packages
+  ansible.builtin.apt:
+   upgrade: true
+
+- name: ubuntu-prerequisites > enable non-free ubuntu repository
+  ansible.builtin.apt_repository:
+   repo: "deb {{ ubuntu_mirror }} {{ ansible_distribution_release }} {{ ubuntu_repositories }}"
+   state: present
+  register: __repository_status
+
+- name: ubuntu-prerequisites > check and add i386 architecture
+  ansible.builtin.command: dpkg --add-architecture i386
+  register: __i386_arch
+  changed_when: __i386_arch.rc != 0
+
+- name: ubuntu-prerequisites > update apt cache if repository or i386 is added
+  ansible.builtin.apt:
+   update_cache: true
+  when: __repository_status.changed or __i386_arch.changed

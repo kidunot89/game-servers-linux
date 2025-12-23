@@ -1,0 +1,12 @@
+---
+# handlers file for roles/factorio
+
+- name: reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: restart factorio
+  ansible.builtin.systemd_service:
+    name: factorio
+    state: restarted
+    daemon_reload: true

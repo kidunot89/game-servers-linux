@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Server Status</title>
+  <style>
+    :root {
+      --bg-color: #1a1a2e;
+      --card-bg: #16213e;
+      --text-color: #eee;
+      --text-muted: #aaa;
+      --accent: #0f3460;
+      --online: #00bf63;
+      --offline: #e74c3c;
+      --border-radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .server-card {
+      background: var(--card-bg);
+      border-radius: var(--border-radius);
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .server-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--accent);
+    }
+
+    .server-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .server-icon {
+      font-size: 2rem;
+    }
+
+    .server-title h2 {
+      font-size: 1.5rem;
+    }
+
+    .status-badge {
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+    }
+
+    .status-online {
+      background: var(--online);
+      color: #fff;
+    }
+
+    .status-offline {
+      background: var(--offline);
+      color: #fff;
+    }
+
+    .server-info {
+      margin-bottom: 1rem;
+    }
+
+    .server-info p {
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+    }
+
+    .server-info strong {
+      color: var(--text-color);
+    }
+
+    .server-info code {
+      background: var(--accent);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+    }
+
+    .connection-details {
+      background: var(--accent);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .connection-details summary {
+      padding: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .connection-details summary::after {
+      content: '▼';
+      font-size: 0.8rem;
+      transition: transform 0.3s;
+    }
+
+    .connection-details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .connection-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .instructions {
+      padding: 0 1rem 1rem 1rem;
+    }
+
+    .instructions ol {
+      padding-left: 1.5rem;
+    }
+
+    .instructions li {
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+    }
+
+    .instructions code {
+      background: var(--card-bg);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      color: var(--online);
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 1rem;
+      }
+
+      header h1 {
+        font-size: 1.8rem;
+      }
+
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Game Server Status</h1>
+    <p>Last updated: {{ ansible_date_time.iso8601 }}</p>
+  </header>
+
+  <main>
+  </main>
+
+  <footer>
+    <p>Server: {{ ansible_hostname }} ({{ ansible_host }})</p>
+  </footer>
+</body>
+</html>

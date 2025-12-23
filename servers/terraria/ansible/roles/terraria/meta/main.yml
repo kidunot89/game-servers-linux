@@ -1,0 +1,18 @@
+---
+galaxy_info:
+  author: geoff
+  description: Terraria dedicated server role for Ubuntu/Debian
+  license: MIT
+  min_ansible_version: "2.10"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - focal
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - bullseye
+        - bookworm
+
+dependencies: []

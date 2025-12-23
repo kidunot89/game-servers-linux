@@ -1,0 +1,32 @@
+{
+  "name": "{{ factorio_server_config.name }}",
+  "description": "{{ factorio_server_config.description }}",
+  "tags": {{ factorio_server_config.tags | to_json }},
+  "max_players": {{ factorio_server_config.max_players }},
+  "visibility": {
+    "public": {{ factorio_server_config.visibility.public | lower }},
+    "lan": {{ factorio_server_config.visibility.lan | lower }}
+  },
+  "username": "{{ factorio_server_config.username }}",
+  "password": "{{ factorio_server_config.password }}",
+  "token": "{{ factorio_server_config.token }}",
+  "game_password": "{{ factorio_server_config.game_password }}",
+  "require_user_verification": {{ factorio_server_config.require_user_verification | lower }},
+  "max_upload_in_kilobytes_per_second": {{ factorio_server_config.max_upload_in_kilobytes_per_second }},
+  "max_upload_slots": {{ factorio_server_config.max_upload_slots }},
+  "minimum_latency_in_ticks": {{ factorio_server_config.minimum_latency_in_ticks }},
+  "max_heartbeats_per_second": {{ factorio_server_config.max_heartbeats_per_second }},
+  "ignore_player_limit_for_returning_players": {{ factorio_server_config.ignore_player_limit_for_returning_players | lower }},
+  "allow_commands": "{{ factorio_server_config.allow_commands }}",
+  "autosave_interval": {{ factorio_server_config.autosave_interval }},
+  "autosave_slots": {{ factorio_server_config.autosave_slots }},
+  "afk_autokick_interval": {{ factorio_server_config.afk_autokick_interval }},
+  "auto_pause": {{ factorio_server_config.auto_pause | lower }},
+  "only_admins_can_pause_the_game": {{ factorio_server_config.only_admins_can_pause_the_game | lower }},
+  "autosave_only_on_server": {{ factorio_server_config.autosave_only_on_server | lower }},
+  "non_blocking_saving": {{ factorio_server_config.non_blocking_saving | lower }},
+  "minimum_segment_size": {{ factorio_server_config.minimum_segment_size }},
+  "minimum_segment_size_peer_count": {{ factorio_server_config.minimum_segment_size_peer_count }},
+  "maximum_segment_size": {{ factorio_server_config.maximum_segment_size }},
+  "maximum_segment_size_peer_count": {{ factorio_server_config.maximum_segment_size_peer_count }}
+}

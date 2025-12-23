@@ -1,0 +1,6 @@
+{
+  "name": "@game-servers/palworld",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Palworld dedicated server Ansible configuration"
+}

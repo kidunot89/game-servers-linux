@@ -1,0 +1,11 @@
+---
+- name: restart status-app
+  ansible.builtin.systemd:
+    name: game-status
+    state: restarted
+    daemon_reload: true
+
+- name: reload nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: reloaded

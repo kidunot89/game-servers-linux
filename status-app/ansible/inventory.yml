@@ -1,0 +1,9 @@
+# Host connection details are loaded from ../../host.yml via deploy script
+
+all:
+  children:
+    status_servers:
+      hosts:
+        game-server:
+          # Status app settings
+          status_app_port: 3000

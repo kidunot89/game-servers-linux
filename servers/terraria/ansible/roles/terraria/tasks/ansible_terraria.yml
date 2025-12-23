@@ -1,0 +1,120 @@
+---
+# Terraria server installation and configuration tasks
+
+- name: terraria > check if 'terraria' user exists
+  ansible.builtin.getent:
+    database: passwd
+    key: '{{ terraria_user }}'
+  register: __user_exists
+  ignore_errors: true
+
+- name: terraria > create 'terraria' user
+  ansible.builtin.user:
+    name: '{{ terraria_user }}'
+    home: '{{ terraria_user_home }}'
+    shell: /bin/bash
+    create_home: true
+  when: __user_exists is failed
+
+- name: terraria > set password for 'terraria' user
+  ansible.builtin.user:
+    name: '{{ terraria_user }}'
+    password: "{{ terraria_user_password | ansible.builtin.password_hash('sha512') }}"
+  when: __user_exists is failed
+
+- name: terraria > create required directories
+  ansible.builtin.file:
+    path: '{{ item }}'
+    state: directory
+    owner: '{{ terraria_user }}'
+    group: '{{ terraria_user_group }}'
+    mode: '0755'
+  loop:
+    - '{{ terraria_install_directory }}'
+    - '{{ terraria_worlds_directory }}'
+    - '{{ terraria_backup_directory }}'
+
+- name: terraria > check if server is already downloaded
+  ansible.builtin.stat:
+    path: '{{ terraria_binary_directory }}/TerrariaServer'
+  register: __terraria_server_exists
+
+- name: terraria > download terraria server
+  ansible.builtin.get_url:
+    url: '{{ terraria_server_download_url }}'
+    dest: '/tmp/{{ terraria_server_archive }}'
+    mode: '0644'
+  when: not __terraria_server_exists.stat.exists
+
+- name: terraria > extract terraria server
+  ansible.builtin.unarchive:
+    src: '/tmp/{{ terraria_server_archive }}'
+    dest: '{{ terraria_install_directory }}'
+    remote_src: true
+    owner: '{{ terraria_user }}'
+    group: '{{ terraria_user_group }}'
+  when: not __terraria_server_exists.stat.exists
+
+- name: terraria > set execute permissions on server binaries
+  ansible.builtin.file:
+    path: '{{ item }}'
+    mode: '0755'
+    owner: '{{ terraria_user }}'
+    group: '{{ terraria_user_group }}'
+  loop:
+    - '{{ terraria_binary_directory }}/TerrariaServer'
+    - '{{ terraria_binary_directory }}/TerrariaServer.bin.x86_64'
+
+- name: terraria > cleanup downloaded archive
+  ansible.builtin.file:
+    path: '/tmp/{{ terraria_server_archive }}'
+    state: absent
+
+- name: terraria > retrieve terraria.service status
+  ansible.builtin.systemd_service:
+    name: terraria
+  register: __terraria_status
+  ignore_errors: true
+
+- name: terraria > stop terraria.service if running
+  ansible.builtin.systemd_service:
+    name: terraria
+    state: stopped
+  when: __terraria_status.status is defined and __terraria_status.status.ActiveState == 'active'
+
+- name: terraria > create/modify serverconfig.txt
+  ansible.builtin.template:
+    src: templates/terraria_serverconfig.j2
+    dest: '{{ terraria_config_file }}'
+    owner: '{{ terraria_user }}'
+    group: '{{ terraria_user_group }}'
+    mode: '0644'
+  register: __template_terraria_config_status
+
+- name: terraria > create/modify terraria.service
+  ansible.builtin.template:
+    src: templates/terraria_systemd_service.j2
+    dest: /etc/systemd/system/terraria.service
+    mode: '0644'
+  register: __template_terraria_systemd_status
+
+- name: terraria > create/modify terraria-maintenance.sh
+  ansible.builtin.template:
+    src: templates/terraria_maintenance_script.j2
+    dest: '{{ terraria_user_home }}/terraria-maintenance.sh'
+    owner: '{{ terraria_user }}'
+    group: '{{ terraria_user_group }}'
+    mode: '0755'
+  register: __template_terraria_maintenance_status
+
+- name: terraria > reload daemon to make sure systemd has read any changes
+  ansible.builtin.systemd_service:
+    name: terraria
+    daemon_reload: true
+  when: __template_terraria_systemd_status.changed or __template_terraria_config_status.changed or __template_terraria_maintenance_status.changed
+
+- name: terraria > enable and start terraria.service
+  ansible.builtin.systemd_service:
+    name: terraria
+    enabled: true
+    state: started

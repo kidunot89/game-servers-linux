@@ -1,0 +1,46 @@
+# Local server inventory - modify for your environment
+# For DigitalOcean deployments, Terraform will generate inventory dynamically
+# Host connection details are loaded from ../../../host.yml via deploy script
+
+all:
+  children:
+    factorio_servers:
+      hosts:
+        game-server:
+          # Reset to seed saves (set to true to wipe progress and restore original maps)
+          # WARNING: This deletes ALL backups and overwrites current saves!
+          # Set back to false after running to prevent accidental resets
+          factorio_reset_to_seed: false
+
+          # Factorio Admin (your Factorio username)
+          factorio_admins:
+            - kidunot89
+            - ZombieGal
+
+          # Multiple Factorio Server Instances
+          factorio_instances:
+            - name: "coop"
+              display_name: "MadMadWorld Co-op"
+              description: "Friendly co-op Factorio server"
+              port: 34197
+              save_file: "MadMadWorld.zip"
+              max_players: 16
+              game_password: ""
+              visibility_public: false
+              visibility_lan: true
+              auto_pause: true
+              autosave_interval: 10
+              autosave_slots: 5
+
+            - name: "pvp"
+              display_name: "MadMadWorld PvP"
+              description: "Teams PvP Factorio server"
+              port: 34198
+              save_file: "MadMadWorld-PVP.zip"
+              max_players: 16
+              game_password: ""
+              visibility_public: false
+              visibility_lan: true
+              auto_pause: true
+              autosave_interval: 10
+              autosave_slots: 5

@@ -1,0 +1,79 @@
+---
+# Status page tasks for Palworld
+
+- name: status-page > install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+
+- name: status-page > ensure nginx is running
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: status-page > create status page directory
+  ansible.builtin.file:
+    path: /var/www/html
+    state: directory
+    mode: '0755'
+
+- name: status-page > check if base status page exists
+  ansible.builtin.stat:
+    path: /var/www/html/index.html
+  register: __status_page_exists
+
+- name: status-page > create base status page if not exists
+  ansible.builtin.template:
+    src: templates/status_page_base.j2
+    dest: /var/www/html/index.html
+    mode: '0644'
+  when: not __status_page_exists.stat.exists
+
+- name: status-page > get palworld service status
+  ansible.builtin.systemd_service:
+    name: palworld
+  register: __palworld_service_status
+  ignore_errors: true
+
+- name: status-page > set palworld status facts
+  ansible.builtin.set_fact:
+    palworld_is_running: "{{ __palworld_service_status.status.ActiveState | default('inactive') == 'active' }}"
+
+- name: status-page > update palworld section in status page
+  ansible.builtin.blockinfile:
+    path: /var/www/html/index.html
+    marker: "<!-- {mark} PALWORLD SECTION -->"
+    insertbefore: "</main>"
+    block: |
+      <div class="server-card">
+        <div class="server-header">
+          <div class="server-title">
+            <span class="server-icon">🦎</span>
+            <h2>Palworld</h2>
+          </div>
+          <span class="status-badge {{ 'status-online' if palworld_is_running else 'status-offline' }}">
+            {{ 'Online' if palworld_is_running else 'Offline' }}
+          </span>
+        </div>
+        <div class="server-info">
+          <p><strong>Server:</strong> {{ palworld_settings_options.server_name }}</p>
+          <p><strong>Port:</strong> {{ ufw_palworld_server.port }}/UDP</p>
+          <p><strong>Max Players:</strong> {{ palworld_settings_options.server_player_max_num }}</p>
+        </div>
+        <details class="connection-details">
+          <summary>Connection Instructions</summary>
+          <div class="instructions">
+            <ol>
+              <li>Launch Palworld</li>
+              <li>Click <strong>Join Multiplayer Game</strong></li>
+              <li>At the bottom, enter the server address: <code>{{ ansible_host }}:{{ ufw_palworld_server.port }}</code></li>
+              {% if palworld_settings_options.server_password %}
+              <li>Enter the server password when prompted</li>
+              {% endif %}
+              <li>Click <strong>Connect</strong></li>
+            </ol>
+            <p><em>Note: You need to have a character created first. Create one in single-player if you haven't already.</em></p>
+          </div>
+        </details>
+      </div>

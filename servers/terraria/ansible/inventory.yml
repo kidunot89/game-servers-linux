@@ -1,0 +1,25 @@
+# Local server inventory - modify for your environment
+# For DigitalOcean deployments, Terraform will generate inventory dynamically
+# Host connection details are loaded from ../../../host.yml via deploy script
+
+all:
+  children:
+    terraria_servers:
+      hosts:
+        game-server:
+          # Terraria World Settings
+          # autocreate: 1=small, 2=medium, 3=large
+          terraria_autocreate: 3
+          # difficulty: 0=classic, 1=expert, 2=master, 3=journey
+          terraria_difficulty: 2
+          terraria_worldname: "ObsidianVale"
+          terraria_seed: ""
+
+          # Terraria Server Settings
+          terraria_maxplayers: 16
+          terraria_port: 7777
+          terraria_password: ""
+          terraria_motd: "Welcome to the Danger Zone!!!"
+
+          # Security: 1=enable cheat protection
+          terraria_secure: 1

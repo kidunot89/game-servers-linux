@@ -1,0 +1,12 @@
+---
+# handlers file for roles/terraria
+
+- name: reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: restart terraria
+  ansible.builtin.systemd_service:
+    name: terraria
+    state: restarted
+    daemon_reload: true

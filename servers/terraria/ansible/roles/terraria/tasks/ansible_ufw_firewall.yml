@@ -1,0 +1,31 @@
+---
+# UFW firewall tasks
+
+- name: ufw > set default policies
+  community.general.ufw:
+    policy: '{{ item.policy }}'
+    direction: '{{ item.direction }}'
+  with_items: '{{ ufw_default_policies }}'
+
+- name: ufw > allow common ports
+  community.general.ufw:
+    rule: '{{ item.rule }}'
+    port: '{{ item.port }}'
+    proto: '{{ item.protocol }}'
+  with_items: '{{ ufw_allowed_ports }}'
+
+- name: ufw > allow terraria server port
+  community.general.ufw:
+    rule: '{{ ufw_terraria_server.rule }}'
+    port: '{{ ufw_terraria_server.port }}'
+    proto: '{{ ufw_terraria_server.protocol }}'
+
+- name: ufw > allow http for status page
+  community.general.ufw:
+    rule: allow
+    port: 80
+    proto: tcp
+
+- name: ufw > enable firewall
+  community.general.ufw:
+    state: enabled

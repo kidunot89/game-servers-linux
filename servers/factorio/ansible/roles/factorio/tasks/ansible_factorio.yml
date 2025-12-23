@@ -1,0 +1,325 @@
+---
+# Factorio server installation and configuration tasks (multi-instance support)
+
+- name: factorio > check if 'factorio' user exists
+  ansible.builtin.getent:
+    database: passwd
+    key: '{{ factorio_user }}'
+  register: __user_exists
+  ignore_errors: true
+
+- name: factorio > create 'factorio' group
+  ansible.builtin.group:
+    name: '{{ factorio_user_group }}'
+    state: present
+
+- name: factorio > create 'factorio' user
+  ansible.builtin.user:
+    name: '{{ factorio_user }}'
+    home: '{{ factorio_user_home }}'
+    group: '{{ factorio_user_group }}'
+    shell: /bin/bash
+    create_home: true
+  when: __user_exists is failed
+
+- name: factorio > set password for 'factorio' user
+  ansible.builtin.user:
+    name: '{{ factorio_user }}'
+    password: "{{ factorio_user_password | ansible.builtin.password_hash('sha512') }}"
+  when: __user_exists is failed
+
+- name: factorio > create required directories
+  ansible.builtin.file:
+    path: '{{ item }}'
+    state: directory
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0755'
+  loop:
+    - '{{ factorio_install_directory }}'
+    - '{{ factorio_saves_directory }}'
+    - '{{ factorio_config_directory }}'
+    - '{{ factorio_backup_directory }}'
+
+- name: factorio > fetch latest version from API
+  ansible.builtin.uri:
+    url: https://factorio.com/api/latest-releases
+    return_content: true
+  register: __factorio_api_response
+  when: factorio_auto_update and (factorio_version == "" or factorio_version is not defined)
+
+- name: factorio > set target version
+  ansible.builtin.set_fact:
+    __factorio_target_version: >-
+      {{
+        factorio_version if (factorio_version != "" and factorio_version is defined)
+        else (__factorio_api_response.json[factorio_release_channel]['headless'] | default(''))
+      }}
+
+- name: factorio > set download URL and archive name
+  ansible.builtin.set_fact:
+    __factorio_download_url: "https://www.factorio.com/get-download/{{ __factorio_target_version }}/headless/linux64"
+    __factorio_archive: "factorio_headless_x64_{{ __factorio_target_version }}.tar.xz"
+
+- name: factorio > check if server binary exists
+  ansible.builtin.stat:
+    path: '{{ factorio_install_directory }}/bin/x64/factorio'
+  register: __factorio_binary_exists
+
+- name: factorio > check if core data exists
+  ansible.builtin.stat:
+    path: '{{ factorio_install_directory }}/data/core'
+  register: __factorio_core_exists
+
+- name: factorio > get installed version
+  ansible.builtin.command:
+    cmd: '{{ factorio_install_directory }}/bin/x64/factorio --version'
+  register: __factorio_installed_version
+  changed_when: false
+  failed_when: false
+  when: __factorio_binary_exists.stat.exists
+
+- name: factorio > set needs update fact
+  ansible.builtin.set_fact:
+    __factorio_needs_update: >-
+      {{
+        not __factorio_binary_exists.stat.exists or
+        not __factorio_core_exists.stat.exists or
+        (__factorio_target_version not in (__factorio_installed_version.stdout | default('')))
+      }}
+
+- name: factorio > display update status
+  ansible.builtin.debug:
+    msg: "Factorio: installed={{ __factorio_installed_version.stdout | default('not installed') | regex_search('Version: ([0-9.]+)', '\\1') | first | default('none') }}, target={{ __factorio_target_version }}, needs_update={{ __factorio_needs_update }}"
+
+- name: factorio > stop services before update
+  ansible.builtin.systemd_service:
+    name: 'factorio-{{ item.name }}'
+    state: stopped
+  loop: '{{ factorio_instances }}'
+  ignore_errors: true
+  when: __factorio_needs_update
+
+- name: factorio > set backup path for this update
+  ansible.builtin.set_fact:
+    __factorio_update_backup_path: '{{ factorio_backup_directory }}/pre_update_{{ ansible_date_time.iso8601_basic_short }}'
+  when: __factorio_needs_update
+
+- name: factorio > backup saves before update
+  ansible.builtin.copy:
+    src: '{{ factorio_saves_directory }}/'
+    dest: '{{ __factorio_update_backup_path }}/'
+    remote_src: true
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+  when: __factorio_needs_update and __factorio_binary_exists.stat.exists
+  register: __factorio_backup_result
+  ignore_errors: true
+
+- name: factorio > remove old installation for update
+  ansible.builtin.file:
+    path: '{{ factorio_install_directory }}'
+    state: absent
+  when: __factorio_needs_update
+
+- name: factorio > download factorio headless server
+  ansible.builtin.get_url:
+    url: '{{ __factorio_download_url }}'
+    dest: '/tmp/{{ __factorio_archive }}'
+    mode: '0644'
+  when: __factorio_needs_update
+
+- name: factorio > extract factorio server
+  ansible.builtin.unarchive:
+    src: '/tmp/{{ __factorio_archive }}'
+    dest: '/opt'
+    remote_src: true
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+  when: __factorio_needs_update
+
+- name: factorio > set ownership on install directory
+  ansible.builtin.file:
+    path: '{{ factorio_install_directory }}'
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    recurse: true
+
+- name: factorio > recreate directories after update
+  ansible.builtin.file:
+    path: '{{ item }}'
+    state: directory
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0755'
+  loop:
+    - '{{ factorio_saves_directory }}'
+    - '{{ factorio_config_directory }}'
+    - '{{ factorio_install_directory }}/instance-data'
+  when: __factorio_needs_update
+
+- name: factorio > restore saves from backup after update
+  ansible.builtin.copy:
+    src: '{{ __factorio_update_backup_path }}/'
+    dest: '{{ factorio_saves_directory }}/'
+    remote_src: true
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+  when: __factorio_needs_update and __factorio_backup_result is defined and __factorio_backup_result is succeeded
+
+- name: factorio > cleanup downloaded archive
+  ansible.builtin.file:
+    path: '/tmp/{{ __factorio_archive }}'
+    state: absent
+  when: __factorio_needs_update
+
+# Create global config-path.cfg to use local paths (required by Factorio binary)
+- name: factorio > create config-path.cfg
+  ansible.builtin.copy:
+    content: |
+      config-path={{ factorio_config_directory }}
+      use-system-read-write-data-directories=false
+    dest: '{{ factorio_install_directory }}/config-path.cfg'
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0644'
+
+# Create instance-specific data directories (for write-data/lock files)
+- name: factorio > create instance data directories
+  ansible.builtin.file:
+    path: '{{ factorio_install_directory }}/instance-data/{{ item.name }}'
+    state: directory
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0755'
+  loop: '{{ factorio_instances }}'
+
+# Create config.ini for each instance with separate write-data paths
+- name: factorio > create config.ini for each instance
+  ansible.builtin.copy:
+    content: |
+      [path]
+      read-data={{ factorio_install_directory }}/data
+      write-data={{ factorio_install_directory }}/instance-data/{{ item.name }}
+    dest: '{{ factorio_config_directory }}/{{ item.name }}/config.ini'
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0644'
+  loop: '{{ factorio_instances }}'
+
+# Reset to seed saves block (when factorio_reset_to_seed is true)
+- name: factorio > RESET - display warning
+  ansible.builtin.debug:
+    msg: "⚠️  RESET TO SEED ENABLED - This will delete all backups and overwrite current saves!"
+  when: factorio_reset_to_seed | default(false)
+
+- name: factorio > RESET - stop all factorio services
+  ansible.builtin.systemd_service:
+    name: 'factorio-{{ item.name }}'
+    state: stopped
+  loop: '{{ factorio_instances }}'
+  ignore_errors: true
+  when: factorio_reset_to_seed | default(false)
+
+- name: factorio > RESET - delete all backups
+  ansible.builtin.file:
+    path: '{{ factorio_backup_directory }}'
+    state: absent
+  when: factorio_reset_to_seed | default(false)
+
+- name: factorio > RESET - recreate backup directory
+  ansible.builtin.file:
+    path: '{{ factorio_backup_directory }}'
+    state: directory
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0755'
+  when: factorio_reset_to_seed | default(false)
+
+- name: factorio > RESET - delete current saves
+  ansible.builtin.file:
+    path: '{{ factorio_saves_directory }}/{{ item.save_file }}'
+    state: absent
+  loop: '{{ factorio_instances }}'
+  when: factorio_reset_to_seed | default(false)
+
+# Copy save files from project to server
+- name: factorio > copy save files to server
+  ansible.builtin.copy:
+    src: 'files/saves/{{ item.save_file }}'
+    dest: '{{ factorio_saves_directory }}/{{ item.save_file }}'
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0644'
+    force: "{{ factorio_reset_to_seed | default(false) }}"
+  loop: '{{ factorio_instances }}'
+
+# Create config directory for each instance
+- name: factorio > create instance config directories
+  ansible.builtin.file:
+    path: '{{ factorio_config_directory }}/{{ item.name }}'
+    state: directory
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0755'
+  loop: '{{ factorio_instances }}'
+
+# Create server-settings.json for each instance
+- name: factorio > create/modify server-settings.json for each instance
+  ansible.builtin.template:
+    src: templates/factorio_server_settings_instance.j2
+    dest: '{{ factorio_config_directory }}/{{ item.name }}/server-settings.json'
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0644'
+  loop: '{{ factorio_instances }}'
+
+# Create server-adminlist.json for each instance
+- name: factorio > create/modify server-adminlist.json for each instance
+  ansible.builtin.template:
+    src: templates/factorio_adminlist.j2
+    dest: '{{ factorio_config_directory }}/{{ item.name }}/server-adminlist.json'
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0644'
+  loop: '{{ factorio_instances }}'
+
+# Stop services before updating
+- name: factorio > stop factorio services if running
+  ansible.builtin.systemd_service:
+    name: 'factorio-{{ item.name }}'
+    state: stopped
+  loop: '{{ factorio_instances }}'
+  ignore_errors: true
+
+# Create systemd service for each instance
+- name: factorio > create/modify systemd service for each instance
+  ansible.builtin.template:
+    src: templates/factorio_systemd_service_instance.j2
+    dest: '/etc/systemd/system/factorio-{{ item.name }}.service'
+    mode: '0644'
+  loop: '{{ factorio_instances }}'
+  register: __factorio_systemd_status
+
+# Create maintenance script for each instance
+- name: factorio > create/modify maintenance script for each instance
+  ansible.builtin.template:
+    src: templates/factorio_maintenance_script_instance.j2
+    dest: '{{ factorio_user_home }}/factorio-{{ item.name }}-maintenance.sh'
+    owner: '{{ factorio_user }}'
+    group: '{{ factorio_user_group }}'
+    mode: '0755'
+  loop: '{{ factorio_instances }}'
+
+# Reload systemd
+- name: factorio > reload systemd daemon
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+# Enable and start services
+- name: factorio > enable and start factorio services
+  ansible.builtin.systemd_service:
+    name: 'factorio-{{ item.name }}'
+    enabled: true
+    state: started
+  loop: '{{ factorio_instances }}'

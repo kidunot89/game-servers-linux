@@ -1,0 +1,6 @@
+---
+- name: establish a dedicated factorio server on Linux (Ubuntu/Debian)
+  hosts: all
+  become: true
+  roles:
+    - factorio

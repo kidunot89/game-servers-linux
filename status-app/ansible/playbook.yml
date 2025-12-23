@@ -1,0 +1,6 @@
+---
+- name: Deploy game server status page
+  hosts: all
+  become: true
+  roles:
+    - status-app

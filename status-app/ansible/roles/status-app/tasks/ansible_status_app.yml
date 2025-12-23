@@ -1,0 +1,72 @@
+---
+- name: Create status app group
+  ansible.builtin.group:
+    name: "{{ status_app_group }}"
+    state: present
+
+- name: Create status app user
+  ansible.builtin.user:
+    name: "{{ status_app_user }}"
+    group: "{{ status_app_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    home: "{{ status_app_dir }}"
+    create_home: false
+
+- name: Create status app directory
+  ansible.builtin.file:
+    path: "{{ status_app_dir }}"
+    state: directory
+    owner: "{{ status_app_user }}"
+    group: "{{ status_app_group }}"
+    mode: '0755'
+
+- name: Copy built frontend files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../dist/"
+    dest: "{{ status_app_dir }}/dist/"
+    owner: "{{ status_app_user }}"
+    group: "{{ status_app_group }}"
+    mode: '0644'
+    directory_mode: '0755'
+  notify: restart status-app
+
+- name: Copy package.json
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../package.json"
+    dest: "{{ status_app_dir }}/package.json"
+    owner: "{{ status_app_user }}"
+    group: "{{ status_app_group }}"
+    mode: '0644'
+  notify: restart status-app
+
+- name: Copy servers.yml from project root
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../servers.yml"
+    dest: "{{ status_app_dir }}/dist/servers.yml"
+    owner: "{{ status_app_user }}"
+    group: "{{ status_app_group }}"
+    mode: '0644'
+  notify: restart status-app
+
+- name: Install production dependencies
+  ansible.builtin.command:
+    cmd: npm install --omit=dev
+    chdir: "{{ status_app_dir }}"
+  become: true
+  become_user: "{{ status_app_user }}"
+  changed_when: true
+
+- name: Create systemd service
+  ansible.builtin.template:
+    src: status_app_systemd_service.j2
+    dest: /etc/systemd/system/game-status.service
+    mode: '0644'
+  notify: restart status-app
+
+- name: Enable and start status app service
+  ansible.builtin.systemd:
+    name: game-status
+    enabled: true
+    state: started
+    daemon_reload: true

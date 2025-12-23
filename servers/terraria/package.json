@@ -1,0 +1,6 @@
+{
+  "name": "@game-servers/terraria",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Terraria dedicated server Ansible configuration"
+}

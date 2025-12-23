@@ -1,0 +1,7 @@
+---
+# Status app defaults
+status_app_user: "statusapp"
+status_app_group: "statusapp"
+status_app_dir: "/opt/game-status"
+status_app_port: 3000
+nodejs_version: "20"

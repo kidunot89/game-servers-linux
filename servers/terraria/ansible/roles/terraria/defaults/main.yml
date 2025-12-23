@@ -1,0 +1,91 @@
+---
+# defaults file for roles/terraria
+
+# ubuntu apt repositories
+ubuntu_mirror: https://archive.ubuntu.com/ubuntu/
+ubuntu_repositories: universe multiverse
+
+# debian apt repositories
+debian_mirror: https://deb.debian.org/debian/
+debian_repositories: contrib non-free
+
+# firewall (ufw) settings
+ufw_terraria_server: { port: "{{ terraria_port | default(7777) }}", protocol: "tcp", rule: allow }
+
+ufw_default_policies:
+  - { policy: "deny", direction: "incoming" }
+  - { policy: "allow", direction: "outgoing" }
+
+ufw_allowed_ports:
+  - { port: 22, protocol: "tcp", rule: allow }  # allow SSH
+
+# terraria user settings
+terraria_user: terraria
+terraria_user_group: terraria
+terraria_user_home: '/home/{{ terraria_user }}'
+terraria_user_password: password1234@
+
+# terraria server download settings
+# Download from terraria.org - check for latest version
+terraria_server_version: "1449"
+terraria_server_download_url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-{{ terraria_server_version }}.zip"
+terraria_server_archive: "terraria-server-{{ terraria_server_version }}.zip"
+
+# terraria installation directories
+terraria_install_directory: '{{ terraria_user_home }}/terraria-server'
+terraria_binary_directory: '{{ terraria_install_directory }}/{{ terraria_server_version }}/Linux'
+terraria_worlds_directory: '{{ terraria_user_home }}/.local/share/Terraria/Worlds'
+terraria_config_file: '{{ terraria_binary_directory }}/serverconfig.txt'
+
+# terraria backup settings
+terraria_backup_directory: '{{ terraria_user_home }}/terraria_backups/'
+terraria_backup_retention_days: 7
+
+# terraria.service settings
+terraria_systemd_service_settings:
+  restart_policy: always
+  restart_waiting_policy: 30s
+  max_memory: 2G
+
+# terraria server configuration (serverconfig.txt)
+# See: https://terraria.fandom.com/wiki/Server#Server_config_file
+# These can be overridden in inventory.yml per-host
+terraria_server_config:
+  # World settings
+  world: '{{ terraria_worlds_directory }}/{{ terraria_worldname | default("TerrariaWorld") }}.wld'
+  autocreate: '{{ terraria_autocreate | default(2) }}'
+  worldname: '{{ terraria_worldname | default("TerrariaWorld") }}'
+  difficulty: '{{ terraria_difficulty | default(0) }}'
+  seed: '{{ terraria_seed | default("") }}'
+
+  # Server settings
+  maxplayers: '{{ terraria_maxplayers | default(16) }}'
+  port: '{{ terraria_port | default(7777) }}'
+  password: '{{ terraria_password | default("") }}'
+  motd: '{{ terraria_motd | default("Welcome to the Terraria server!") }}'
+
+  # Security settings
+  secure: '{{ terraria_secure | default(1) }}'
+
+  # Language setting
+  language: en-US
+
+  # Priority (0=realtime, 1=high, 2=above normal, 3=normal, 4=below normal, 5=idle)
+  priority: 1
+
+  # Journey mode power permissions (1=locked for everyone, 2=can only be changed by host, 3=can be changed by everyone)
+  journeypermission_time_setfrozen: 2
+  journeypermission_time_setdawn: 2
+  journeypermission_time_setnoon: 2
+  journeypermission_time_setdusk: 2
+  journeypermission_time_setmidnight: 2
+  journeypermission_godmode: 2
+  journeypermission_wind_setstrength: 2
+  journeypermission_rain_setstrength: 2
+  journeypermission_time_setspeed: 2
+  journeypermission_rain_setfrozen: 2
+  journeypermission_wind_setfrozen: 2
+  journeypermission_increaseplacementrange: 2
+  journeypermission_setdifficulty: 2
+  journeypermission_biomespread_setfrozen: 2
+  journeypermission_setspawnrate: 2

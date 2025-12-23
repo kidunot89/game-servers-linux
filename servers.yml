@@ -1,0 +1,60 @@
+servers:
+  - name: palworld
+    display_name: Palworld
+    enabled: true
+    service: palworld.service
+    ansible_dir: ./servers/palworld/ansible
+    port: 8211
+    protocol: UDP
+    icon: "🦎"
+    instructions:
+      - Launch Palworld
+      - Click **Join Multiplayer Game**
+      - Enter server address at the bottom
+      - Click **Connect**
+
+  - name: terraria
+    display_name: Terraria
+    enabled: true
+    service: terraria.service
+    ansible_dir: ./servers/terraria/ansible
+    port: 7777
+    protocol: TCP
+    icon: "⛏️"
+    instructions:
+      - Launch Terraria
+      - Click **Multiplayer**
+      - Click **Join via IP**
+      - Select or create a character
+      - Enter the IP and port
+      - Click **Accept**
+
+  - name: factorio-coop
+    display_name: Factorio Co-op
+    enabled: true
+    service: factorio-coop.service
+    ansible_dir: ./servers/factorio/ansible
+    port: 34197
+    protocol: UDP
+    icon: "🏭"
+    instructions:
+      - Launch Factorio
+      - Click **Multiplayer**
+      - Click **Connect to address**
+      - Enter the server address
+      - Click **Connect**
+
+  - name: factorio-pvp
+    display_name: Factorio PvP
+    enabled: true
+    service: factorio-pvp.service
+    ansible_dir: ./servers/factorio/ansible
+    port: 34198
+    protocol: UDP
+    icon: "⚔️"
+    instructions:
+      - Launch Factorio
+      - Click **Multiplayer**
+      - Click **Connect to address**
+      - Enter the server address
+      - Click **Connect**

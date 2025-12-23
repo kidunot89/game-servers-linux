@@ -1,0 +1,6 @@
+---
+- name: establish a dedicated terraria server on Linux (Ubuntu/Debian)
+  hosts: all
+  become: true
+  roles:
+    - terraria
