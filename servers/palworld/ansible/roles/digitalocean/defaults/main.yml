@@ -27,7 +27,7 @@ ufw_allowed_ports:
 steamcmd_user: steam
 steamcmd_user_group: steam
 steamcmd_user_home: '/home/{{ steamcmd_user }}'
-steamcmd_user_password: password1234@
+steamcmd_user_password: "{{ lookup('env', 'STEAMCMD_USER_PASSWORD') | default('changeme', true) }}"
 
 # steamcmd palworld settings
 steamcmd_application_id: 2394010

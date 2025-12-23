@@ -23,7 +23,7 @@ ufw_allowed_ports:
 factorio_user: factorio
 factorio_user_group: factorio
 factorio_user_home: '/home/{{ factorio_user }}'
-factorio_user_password: password1234@
+factorio_user_password: "{{ lookup('env', 'FACTORIO_USER_PASSWORD') | default('changeme', true) }}"
 
 # factorio server download settings
 # Auto-update: fetches latest version from Factorio API

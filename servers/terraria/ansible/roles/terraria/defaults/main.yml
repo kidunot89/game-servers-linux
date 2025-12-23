@@ -23,7 +23,7 @@ ufw_allowed_ports:
 terraria_user: terraria
 terraria_user_group: terraria
 terraria_user_home: '/home/{{ terraria_user }}'
-terraria_user_password: password1234@
+terraria_user_password: "{{ lookup('env', 'TERRARIA_USER_PASSWORD') | default('changeme', true) }}"
 
 # terraria server download settings
 # Download from terraria.org - check for latest version
